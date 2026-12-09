@@ -12,9 +12,8 @@ rates = [
 
 
 def _count(conn) -> int:
-    return conn.execute("SELECT count(*) FROM forex WHERE currency = 'XTS'").fetchone()[
-        0
-    ]
+    query = "SELECT count(*) FROM forex WHERE currency = 'XTS'"
+    return conn.execute(query).fetchone()[0]
 
 
 def test_store_rates_idempotent() -> None:
