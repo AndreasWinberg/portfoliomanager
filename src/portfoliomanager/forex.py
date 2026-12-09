@@ -25,6 +25,8 @@ def read_rates() -> list[tuple]:
                     Decimal(cube.attrib["rate"]),
                 )
             )
+    if not rates:
+        raise ValueError("No rates found in ECB data")
     return rates
 
 
