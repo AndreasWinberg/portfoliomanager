@@ -39,7 +39,7 @@ def _counts(conn) -> tuple[int, int]:
     return companies, securities
 
 
-def test_idempotent() -> None:
+def test_universe_idempotent() -> None:
     with connect() as conn:
         create_schema(conn)
         store_shares(conn, shares)
