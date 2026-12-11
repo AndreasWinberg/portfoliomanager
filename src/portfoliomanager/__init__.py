@@ -13,4 +13,6 @@ def main() -> int:
     print(f"{len(shares)} shares, {invalid} invalid, {len(rates)} forex rates")
     checked, found = yahoo.update_tickers()
     print(f"{checked} tickers checked, {found} found")
+    updated, skipped, total = yahoo.update_prices()
+    print(f"{updated}/{total} prices updated, {skipped} skipped")
     return 0
