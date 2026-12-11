@@ -699,6 +699,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
+    { name = "pandas" },
     { name = "psycopg", extra = ["binary"] },
     { name = "yfinance" },
 ]
@@ -713,6 +714,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
+    { name = "pandas", specifier = ">=3.1.2" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.6" },
     { name = "yfinance", specifier = ">=1.8.0" },
 ]
