@@ -199,3 +199,105 @@ def store_dividends(conn: psycopg.Connection, dividends: list[tuple]) -> None:
             "ON CONFLICT (security_id, action_type, action_date) DO NOTHING",
             dividends,
         )
+
+
+def fetch_statements(ticker: str) -> tuple[pd.DataFrame, pd.DataFrame, str] | None:
+    t = yf.Ticker(ticker)
+    income = t.income_stmt
+    balance = t.balance_sheet
+    currency = t.info.get("financialCurrency")
+    if income.empty or balance.empty or currency is None:
+        return None
+    return income, balance, currency
+
+
+def _value(table: pd.DataFrame, item: str, period: pd.Timestamp) -> float | None:
+    if item not in table.index or period not in table.columns:
+        return None
+    value = table.loc[item, period]
+    if pd.isna(value):
+        return None
+    return float(value)
+
+
+def report_rows(
+    company_id: int, income: pd.DataFrame, balance: pd.DataFrame, currency: str
+) -> list[tuple]:
+    rows = []
+    for period in balance.columns:
+        shares = _value(balance, "Ordinary Shares Number", period)
+        total_equity = _value(balance, "Stockholders Equity", period)
+        assets = _value(balance, "Total Assets", period)
+        debt = _value(balance, "Total Debt", period)
+        net_income_parent = _value(income, "Net Income Common Stockholders", period)
+        revenue = _value(income, "Operating Revenue", period)
+        if net_income_parent is None and shares is None and total_equity is None:
+            continue
+        rows.append(
+            (
+                company_id,
+                "annual",
+                (period + pd.DateOffset(months=4)).date(),
+                period.date(),
+                int(shares) if shares is not None else None,
+                net_income_parent,
+                total_equity,
+                None,
+                revenue,
+                assets,
+                debt,
+                currency,
+            )
+        )
+    return rows
+
+
+def store_reports(conn: psycopg.Connection, reports: list[tuple]) -> None:
+    with conn.cursor() as cur:
+        cur.executemany(
+            "INSERT INTO reports "
+            "(company_id, report_type, report_date, period_end, shares, "
+            "net_income_parent, total_equity, dividend, "
+            "revenue, assets, debt, currency) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+            "ON CONFLICT (company_id, report_type, period_end) DO NOTHING",
+            reports,
+        )
+
+
+def report_starts(conn: psycopg.Connection) -> list[tuple]:
+    return conn.execute(
+        "SELECT c.id, MIN(s.ticker) "
+        "FROM companies c "
+        "JOIN securities s ON s.company_id = c.id AND s.ticker IS NOT NULL "
+        "GROUP BY c.id"
+    ).fetchall()
+
+
+def update_reports() -> tuple[int, int, int]:
+    updated = 0
+    skipped = 0
+    with connect() as conn:
+        starts = report_starts(conn)
+    total = len(starts)
+    for company_id, ticker in starts:
+        result = fetch_statements(ticker)
+        if result is None:
+            continue
+        income, balance, currency = result
+        rows = report_rows(company_id, income, balance, currency)
+        try:
+            with connect() as conn:
+                store_reports(conn, rows)
+        except psycopg.Error as e:
+            print(f"\nError storing data for {ticker}: {e}")
+            skipped += 1
+            continue
+        updated += 1
+        print(
+            f"Updated {updated}/{total} reports",
+            end="\r",
+            flush=True,
+        )
+    print()
+    return updated, skipped, total

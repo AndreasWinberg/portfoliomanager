@@ -15,4 +15,6 @@ def main() -> int:
     print(f"{checked} tickers checked, {found} found")
     updated, skipped, total = yahoo.update_prices()
     print(f"{updated}/{total} prices updated, {skipped} skipped")
+    updated, skipped, total = yahoo.update_reports()
+    print(f"{updated}/{total} reports updated, {skipped} skipped")
     return 0
