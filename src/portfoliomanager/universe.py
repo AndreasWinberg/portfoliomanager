@@ -1,6 +1,9 @@
+import logging
 from datetime import date
 
 import psycopg
+
+log = logging.getLogger(__name__)
 
 
 def store_shares(conn: psycopg.Connection, shares: list[dict]) -> None:

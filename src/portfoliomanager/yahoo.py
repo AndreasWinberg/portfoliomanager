@@ -1,3 +1,5 @@
+import logging
+import sys
 from datetime import date, timedelta
 
 import pandas as pd
@@ -5,6 +7,8 @@ import psycopg
 import yfinance as yf
 
 from portfoliomanager.db import connect
+
+log = logging.getLogger(__name__)
 
 MINOR_UNITS = {
     "GBp": ("GBP", 100),
@@ -55,14 +59,16 @@ def update_tickers(batch_size: int = 500) -> tuple[int, int]:
             store_tickers(conn, results)
         found += sum(ticker is not None for ticker, _, _ in results)
         checked += len(results)
-        print(
-            f"Checked {checked}/{total} tickers, "
-            f"found {found}, "
-            f"not found {checked - found}",
-            end="\r",
-            flush=True,
-        )
-    print()
+        if sys.stdout.isatty():
+            print(
+                f"Checked {checked}/{total} tickers, "
+                f"found {found}, "
+                f"not found {checked - found}",
+                end="\r",
+                flush=True,
+            )
+    if sys.stdout.isatty():
+        print()
     return checked, found
 
 
@@ -84,16 +90,14 @@ def update_prices() -> tuple[int, int, int]:
                 store_splits(conn, splits)
                 store_dividends(conn, dividends)
         except psycopg.Error as e:
-            print(f"\nError storing data for {ticker}: {e}")
+            log.warning("Error storing data for %s: %s", ticker, e)
             skipped += 1
             continue
         updated += 1
-        print(
-            f"Updated {updated}/{total} securities",
-            end="\r",
-            flush=True,
-        )
-    print()
+        if sys.stdout.isatty():
+            print(f"Updated {updated}/{total} securities", end="\r", flush=True)
+    if sys.stdout.isatty():
+        print()
     return updated, skipped, total
 
 
@@ -290,14 +294,12 @@ def update_reports() -> tuple[int, int, int]:
             with connect() as conn:
                 store_reports(conn, rows)
         except psycopg.Error as e:
-            print(f"\nError storing data for {ticker}: {e}")
+            log.warning("Error storing data for %s: %s", ticker, e)
             skipped += 1
             continue
         updated += 1
-        print(
-            f"Updated {updated}/{total} reports",
-            end="\r",
-            flush=True,
-        )
-    print()
+        if sys.stdout.isatty():
+            print(f"Updated {updated}/{total} reports", end="\r", flush=True)
+    if sys.stdout.isatty():
+        print()
     return updated, skipped, total

@@ -1,9 +1,12 @@
+import logging
 from datetime import date, timedelta
 from pathlib import Path
 from xml.etree.ElementTree import iterparse
 from zipfile import ZipFile as Zip
 
 import httpx
+
+log = logging.getLogger(__name__)
 
 FIRDS_URL = "https://registers.esma.europa.eu/solr/esma_registers_firds_files/select"
 VALID_START = date(1950, 1, 1)
