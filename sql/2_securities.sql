@@ -6,5 +6,6 @@ CREATE TABLE IF NOT EXISTS securities (
     ticker_checked date,
     venue text NOT NULL,
     currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
-    inactive_date date
+    inactive_date date,
+    last_seen date
 );

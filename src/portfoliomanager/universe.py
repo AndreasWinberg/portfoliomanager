@@ -1,3 +1,5 @@
+from datetime import date
+
 import psycopg
 
 
@@ -20,4 +22,22 @@ def store_shares(conn: psycopg.Connection, shares: list[dict]) -> None:
             "VALUES (%s, %s, %s, %s, %s) "
             "ON CONFLICT (isin) DO NOTHING",
             securities,
+        )
+
+
+def mark_seen(conn: psycopg.Connection, shares: list[dict]) -> None:
+    isins = [s["isin"] for s in shares]
+    terminated = [
+        (s["term_date"], s["isin"]) for s in shares if s["term_date"] is not None
+    ]
+    with conn.cursor() as cur:
+        cur.execute(
+            "UPDATE securities SET last_seen = %s WHERE isin = ANY(%s)",
+            (date.today(), isins),
+        )
+        cur.executemany(
+            "UPDATE securities "
+            "SET inactive_date = %s "
+            "WHERE isin = %s AND inactive_date IS NULL",
+            terminated,
         )

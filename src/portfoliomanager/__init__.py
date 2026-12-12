@@ -9,6 +9,7 @@ def main() -> int:
     with db.connect() as conn:
         db.create_schema(conn)
         universe.store_shares(conn, shares)
+        universe.mark_seen(conn, shares)
         forex.store_rates(conn, rates)
     print(f"{len(shares)} shares, {invalid} invalid, {len(rates)} forex rates")
     checked, found = yahoo.update_tickers()
