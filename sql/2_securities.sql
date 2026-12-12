@@ -7,5 +7,5 @@ CREATE TABLE IF NOT EXISTS securities (
     venue text NOT NULL,
     currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
     inactive_date date,
-    last_seen date,
+    last_seen date
 );
