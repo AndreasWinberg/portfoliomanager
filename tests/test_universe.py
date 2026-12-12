@@ -1,5 +1,5 @@
 from portfoliomanager.db import connect, create_schema
-from portfoliomanager.universe import store_shares
+from portfoliomanager.universe import mark_seen, store_shares
 
 shares = [
     {
@@ -42,9 +42,14 @@ def _counts(conn) -> tuple[int, int]:
 def test_universe_idempotent() -> None:
     with connect() as conn:
         create_schema(conn)
+        assert _counts(conn) == (0, 0)
         store_shares(conn, shares)
         assert _counts(conn) == (2, 3)
+        mark_seen(conn, shares)
+        assert _counts(conn) == (2, 3)
         store_shares(conn, shares)
+        assert _counts(conn) == (2, 3)
+        mark_seen(conn, shares)
         assert _counts(conn) == (2, 3)
         conn.rollback()
         assert _counts(conn) == (0, 0)
