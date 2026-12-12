@@ -4,12 +4,23 @@ from pathlib import Path
 from portfoliomanager import db, firds, forex, universe, yahoo
 
 
+class LevelCounter(logging.Handler):
+    def __init__(self) -> None:
+        super().__init__()
+        self.counts: dict[str, int] = {}
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.counts[record.levelname] = self.counts.get(record.levelname, 0) + 1
+
+
 def main() -> int:
     logging.basicConfig(
         filename="pm.log",
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    counter = LevelCounter()
+    logging.getLogger().addHandler(counter)
     shares, invalid = firds.latest_shares(Path("data"))
     rates = forex.read_rates()
     with db.connect() as conn:
@@ -24,4 +35,8 @@ def main() -> int:
     print(f"{updated}/{total} prices updated, {skipped} skipped")
     updated, skipped, total = yahoo.update_reports()
     print(f"{updated}/{total} reports updated, {skipped} skipped")
+    print(
+        f"{counter.counts.get('WARNING', 0)} warnings, "
+        f"{counter.counts.get('ERROR', 0)} errors, see pm.log"
+    )
     return 0
