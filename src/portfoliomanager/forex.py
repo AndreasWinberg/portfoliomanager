@@ -1,9 +1,12 @@
+import logging
 from datetime import date
 from decimal import Decimal
 from xml.etree.ElementTree import fromstring
 
 import httpx
 import psycopg
+
+log = logging.getLogger(__name__)
 
 ECB_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml"
 NS = "{http://www.ecb.int/vocabulary/2002-08-01/eurofxref}"

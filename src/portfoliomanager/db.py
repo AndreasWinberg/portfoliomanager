@@ -1,7 +1,10 @@
+import logging
 import os
 from pathlib import Path
 
 import psycopg
+
+log = logging.getLogger(__name__)
 
 
 def connect() -> psycopg.Connection:

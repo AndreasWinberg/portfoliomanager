@@ -1,9 +1,15 @@
+import logging
 from pathlib import Path
 
 from portfoliomanager import db, firds, forex, universe, yahoo
 
 
 def main() -> int:
+    logging.basicConfig(
+        filename="pm.log",
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
     shares, invalid = firds.latest_shares(Path("data"))
     rates = forex.read_rates()
     with db.connect() as conn:
