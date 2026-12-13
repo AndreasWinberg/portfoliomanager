@@ -1,4 +1,5 @@
 import logging
+import math
 import sys
 from datetime import date, timedelta
 
@@ -225,11 +226,20 @@ def _value(table: pd.DataFrame, item: str, period: pd.Timestamp) -> float | None
 
 
 def report_rows(
-    company_id: int, income: pd.DataFrame, balance: pd.DataFrame, currency: str
+    company_id: int,
+    income: pd.DataFrame,
+    balance: pd.DataFrame,
+    currency: str,
+    splits: list[tuple],
 ) -> list[tuple]:
     rows = []
     for period in balance.columns:
         shares = _value(balance, "Ordinary Shares Number", period)
+        if shares is not None:
+            factor = math.prod(
+                float(ratio) for day, ratio in splits if day > period.date()
+            )
+            shares = shares / factor
         total_equity = _value(balance, "Stockholders Equity", period)
         assets = _value(balance, "Total Assets", period)
         debt = _value(balance, "Total Debt", period)
@@ -289,7 +299,9 @@ def update_reports() -> tuple[int, int, int]:
         if result is None:
             continue
         income, balance, currency = result
-        rows = report_rows(company_id, income, balance, currency)
+        with connect() as conn:
+            splits = splits_for(conn, ticker)
+        rows = report_rows(company_id, income, balance, currency, splits)
         try:
             with connect() as conn:
                 store_reports(conn, rows)
@@ -303,3 +315,12 @@ def update_reports() -> tuple[int, int, int]:
     if sys.stdout.isatty():
         print()
     return updated, skipped, total
+
+
+def splits_for(conn: psycopg.Connection, ticker: str) -> list[tuple]:
+    return conn.execute(
+        "SELECT DISTINCT sp.split_date, sp.split_ratio "
+        "FROM splits sp JOIN securities s ON sp.security_id = s.id "
+        "WHERE s.ticker = %s",
+        (ticker,),
+    ).fetchall()
