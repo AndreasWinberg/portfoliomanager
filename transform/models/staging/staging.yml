@@ -13,3 +13,8 @@ models:
   - unique:
       arguments:
         column_name: "security_id || ' ' || price_date"
+- name: stg_dividends
+  data_tests:
+  - unique:
+      arguments:
+        column_name: "security_id || ' ' || action_date"
