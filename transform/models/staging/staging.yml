@@ -1,0 +1,15 @@
+models:
+- name: stg_splits
+  data_tests:
+  - unique:
+      arguments:
+        column_name: "security_id || ' ' || valid_to"
+  columns:
+  - name: factor
+    data_tests:
+    - not_null
+- name: stg_prices
+  data_tests:
+  - unique:
+      arguments:
+        column_name: "security_id || ' ' || price_date"

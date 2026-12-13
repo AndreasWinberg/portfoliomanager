@@ -1,0 +1,11 @@
+sources:
+- name: raw
+  schema: public
+  tables:
+  - name: companies
+  - name: securities
+  - name: reports
+  - name: prices
+  - name: splits
+  - name: corporate_actions
+  - name: forex
