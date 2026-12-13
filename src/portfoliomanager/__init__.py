@@ -21,6 +21,7 @@ def main() -> int:
     )
     counter = LevelCounter()
     logging.getLogger().addHandler(counter)
+    print("Loading universe (FIRDS) and exchange rates (ECB)...")
     shares, invalid = firds.latest_shares(Path("data"))
     rates = forex.read_rates()
     with db.connect() as conn:
@@ -29,10 +30,13 @@ def main() -> int:
         universe.mark_seen(conn, shares)
         forex.store_rates(conn, rates)
     print(f"{len(shares)} shares, {invalid} invalid, {len(rates)} forex rates")
+    print("Looking up Yahoo tickers...")
     checked, found = yahoo.update_tickers()
     print(f"{checked} tickers checked, {found} found")
+    print("Fetching prices, splits and dividends from Yahoo...")
     updated, skipped, total = yahoo.update_prices()
     print(f"{updated}/{total} prices updated, {skipped} skipped")
+    print("Fetching annual reports from Yahoo...")
     updated, skipped, total = yahoo.update_reports()
     print(f"{updated}/{total} reports updated, {skipped} skipped")
     print(
